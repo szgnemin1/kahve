@@ -1,48 +1,548 @@
 <!DOCTYPE html>
 <html lang="tr">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Home Barista</title>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Altus Barista Web App</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
     <style>
-      ::-webkit-scrollbar {
-        width: 8px;
-      }
-      ::-webkit-scrollbar-track {
-        background: #1a1a1a;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #444;
-        border-radius: 4px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: #c69c6d;
-      }
-    </style>
+        body { font-family: 'Inter', sans-serif; background-color: #020617; color: #cbd5e1; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Web Görünümü İçin Kaydırma Çubuğu */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
 
-<link rel="stylesheet" href="/index.css">
-<script type="importmap">
-{
-  "imports": {
-    "react": "https://aistudiocdn.com/react@^19.2.0",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
-    "react/": "https://aistudiocdn.com/react@^19.2.0/",
-    "@vitejs/plugin-react": "https://aistudiocdn.com/@vitejs/plugin-react@^5.1.1",
-    "vite": "https://aistudiocdn.com/vite@^7.2.4"
-  }
-}
-</script>
-  <script type="module" crossorigin src="./assets/index-DJDoeaVg.js"></script>
+        /* Animasyonlar */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        
+        /* Modal Backdrop Blur */
+        .modal-backdrop { backdrop-filter: blur(8px); background-color: rgba(2, 6, 23, 0.8); }
+
+        /* YAZDIRMA AYARLARI (Web arayüzünü gizle, Kitap formatını göster) */
+        @media print {
+            @page { size: A4; margin: 0; }
+            body { background-color: #020617 !important; margin: 0 !important; padding: 5mm !important; font-size: 9pt !important; }
+            #web-app-container { display: none !important; } /* Web sitesini gizle */
+            #print-book-container { display: block !important; } /* Kitabı göster */
+            
+            /* Print Specific Styles */
+            .cover-page, .essentials-page, section {
+                page-break-after: always !important; break-after: page !important;
+                page-break-inside: avoid !important; display: block !important;
+                padding-top: 5mm !important;
+                margin-bottom: 0 !important;
+            }
+            .cover-page { display: flex !important; flex-direction: column !important; justify-content: center !important; height: 280mm !important; }
+            .no-print { display: none !important; }
+            /* Renk koruma */
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+             /* Grid düzeltmeleri */
+            .grid.grid-cols-1 { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+            
+            /* Kategori içi sığdırma ayarları */
+            .mb-8 { margin-bottom: 10px !important; }
+            .group { margin-bottom: 0 !important; padding: 8px !important; }
+        }
+        
+        /* EKRANDA KİTABI GİZLE */
+        @media screen {
+            #print-book-container { display: none; }
+        }
+    </style>
 </head>
-  <body class="bg-[#1a1a1a] text-[#f5f5f5]">
+<body>
     <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        
+        // --- İKONLAR ---
+        const Icons = {
+            Coffee: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"></path><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path><line x1="6" y1="2" x2="6" y2="4"></line><line x1="10" y1="2" x2="10" y2="4"></line><line x1="14" y1="2" x2="14" y2="4"></line></svg>,
+            Milk: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 2h8"></path><path d="M9 2v2.5a2.5 2.5 0 0 1-5 0V2"></path><path d="M15 2v2.5a2.5 2.5 0 0 0 5 0V2"></path><rect width="16" height="15" x="4" y="7" rx="2"></rect></svg>,
+            Bolt: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>,
+            Snow: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m10 14-4 4"></path><path d="M12 22V12"></path><path d="m14 14 4 4"></path><path d="M2 12h10"></path><path d="M22 12H12"></path><path d="m10 10-4-4"></path><path d="m14 10 4-4"></path><path d="M12 2v10"></path></svg>,
+            Star: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>,
+            Filter: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>,
+            Close: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>,
+            Print: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>,
+            Search: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>,
+            Wand: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path></svg>
+        };
+
+        // --- VERİ (Tüm 53 Kahve) ---
+        const categoriesData = [
+            { id: 'espresso', title: "Espresso", icon: <Icons.Coffee />, color: "text-amber-500", bg: "bg-amber-500/10", border: "border-amber-500/20" },
+            { id: 'milk', title: "Sütlü", icon: <Icons.Milk />, color: "text-blue-400", bg: "bg-blue-400/10", border: "border-blue-400/20" },
+            { id: 'filter', title: "Filtre", icon: <Icons.Filter />, color: "text-emerald-500", bg: "bg-emerald-500/10", border: "border-emerald-500/20" },
+            { id: 'hybrid', title: "Atom", icon: <Icons.Bolt />, color: "text-red-500", bg: "bg-red-500/10", border: "border-red-500/20" },
+            { id: 'iced', title: "Soğuk", icon: <Icons.Snow />, color: "text-cyan-400", bg: "bg-cyan-400/10", border: "border-cyan-400/20" },
+            { id: 'special', title: "Özel", icon: <Icons.Star />, color: "text-purple-500", bg: "bg-purple-500/10", border: "border-purple-500/20" },
+        ];
+
+        const recipesData = [
+            // --- ESPRESSO KLASİKLERİ ---
+            { id: 1, cat: 'espresso', name: "Single Espresso", specs: { gr: "7g", time: "25sn", out: "30ml" }, steps: ["Tekli sepeti tak, kahveyi koy.", "Düzleştir ve sıkıştır (tample).", "Düğmeye bas, 25-30 saniye akıt."], desc: "Klasik tek çekim sade kahve." },
+            { id: 2, cat: 'espresso', name: "Double Espresso", specs: { gr: "14g", time: "25sn", out: "60ml" }, steps: ["İkili sepeti tak, 2 ölçek kahve koy.", "İyice sıkıştır.", "60ml dolana kadar akıt."], desc: "Çift doz, yoğun lezzet." },
+            { id: 3, cat: 'espresso', name: "Ristretto", specs: { gr: "7g", time: "15sn", out: "20ml" }, steps: ["Normal espresso gibi hazırla.", "Ama akışı 15. saniyede kes.", "Sadece kahvenin en özlü kısmı."], desc: "Kısa, çok yoğun ve az acı." },
+            { id: 4, cat: 'espresso', name: "Lungo", specs: { gr: "7g", time: "50sn", out: "80ml" }, steps: ["Espressoyu durdurma, akmaya devam etsin.", "Fincan dolana kadar bekle.", "Tadı daha yumuşak olur."], desc: "Uzun çekim espresso." },
+            { id: 5, cat: 'espresso', name: "Americano", specs: { gr: "Double", time: "Sıcak Su", out: "180ml" }, steps: ["Büyük kupaya sıcak su koy.", "Üzerine 1 shot espresso çek.", "Önce su sonra kahve (Köpük bozulmasın)."], desc: "Sıcak suyla yumuşatılmış." },
+            { id: 6, cat: 'espresso', name: "Romano", specs: { gr: "Single", time: "Limon", out: "30ml" }, steps: ["Espresso hazırla.", "Yanına veya içine ince bir dilim limon at.", "Limon asiditesi kahveyi parlatır."], desc: "Limon aromalı espresso." },
+            
+            // --- SÜTLÜ KAHVELER ---
+            { id: 7, cat: 'milk', name: "Cappuccino", specs: { gr: "Single", time: "Bol Köpük", out: "Eşit" }, steps: ["Sütü köpürt (hacmi 2 katına çıksın).", "Espressoyu fincana koy.", "Sütü dök, köpüğü kaşıkla tepeye koy."], desc: "Bol köpüklü klasik." },
+            { id: 8, cat: 'milk', name: "Latte", specs: { gr: "Single", time: "Az Köpük", out: "Sütlü" }, steps: ["Sütü ısıt, çok köpürtme.", "Kahvenin üzerine yavaşça dök.", "En üstte ince bir köpük kalsın."], desc: "Bol sütlü yumuşak içim." },
+            { id: 9, cat: 'milk', name: "Flat White", specs: { gr: "Double", time: "Mikro Köpük", out: "Pürüzsüz" }, steps: ["Double espresso kullan.", "Sütü hiç baloncuksuz ısıt.", "Kahveyle sütü tamamen karıştır."], desc: "Yoğun kahve tadı, ipeksi süt." },
+            { id: 10, cat: 'milk', name: "Cortado", specs: { gr: "Single", time: "1:1", out: "Dengeli" }, steps: ["Küçük bardağa espresso koy.", "Üzerine aynı miktarda sıcak süt ekle.", "Köpük yapmana gerek yok."], desc: "Yarı süt, yarı kahve." },
+            { id: 11, cat: 'milk', name: "Espresso Macchiato", specs: { gr: "Single", time: "1 Kaşık", out: "Lekeli" }, steps: ["Espresso hazırla.", "Üzerine sadece 1 tatlı kaşığı süt köpüğü koy.", "Sütün kendisini dökme."], desc: "Köpükle lekelenmiş espresso." },
+            { id: 12, cat: 'milk', name: "Latte Macchiato", specs: { gr: "Single", time: "Ters", out: "Katmanlı" }, steps: ["Sütü köpürtüp bardağa koy.", "Biraz bekle.", "Espressoyu tam ortadan yavaşça dök.", "Üç katman oluşur."], desc: "Sütün üzerine kahve." },
+            { id: 13, cat: 'milk', name: "Mocha", specs: { gr: "Single", time: "Çikolata", out: "Tatlı" }, steps: ["Dibe çikolata sosu sık.", "Espressoyu ekleyip karıştır.", "Sıcak sütü üzerine dök."], desc: "Çikolatalı kahve." },
+            { id: 14, cat: 'milk', name: "Breve", specs: { gr: "Single", time: "Krema", out: "Yoğun" }, steps: ["Süt yerine yarı krema/yarı süt kullan.", "Bunu ısıtıp espressonun üzerine dök.", "Çok daha yoğun bir tat."], desc: "Kremalı sütlü kahve." },
+            { id: 15, cat: 'milk', name: "Cafe Au Lait", specs: { gr: "Filtre", time: "Sıcak Süt", out: "Büyük" }, steps: ["Koyu bir filtre kahve demle.", "Üzerine ısıtılmış süt ekle.", "Genelde 1'e 1 oranında yapılır."], desc: "Sütlü filtre kahve (Fransız)." },
+            { id: 16, cat: 'milk', name: "Misto", specs: { gr: "Filtre", time: "Buharlı Süt", out: "Köpüklü" }, steps: ["Filtre kahveyi demle.", "Sütü buhar çubuğunda köpürt.", "Kahvenin üzerine ekle."], desc: "Latte'nin filtre versiyonu." },
+            { id: 17, cat: 'milk', name: "Bombon", specs: { gr: "Single", time: "Kondanse", out: "Tatlı" }, steps: ["Dibe yoğunlaştırılmış süt (kondanse) koy.", "Üzerine yavaşça espresso dök.", "Karıştırmadan servis et."], desc: "İspanyol tatlı kahvesi." },
+            { id: 18, cat: 'milk', name: "Vienna Coffee", specs: { gr: "Double", time: "Krem Şanti", out: "Tatlı" }, steps: ["Americano hazırla.", "Süt koyma.", "Üzerine bolca krem şanti sık."], desc: "Viyana usulü." },
+            { id: 19, cat: 'milk', name: "Spanish Latte", specs: { gr: "Single", time: "Tatlı Süt", out: "Tatlı" }, steps: ["Bardağa biraz kondanse süt koy.", "Normal süt ekle ve karıştır.", "Üzerine espresso ekle."], desc: "Daha tatlı bir latte." },
+
+            // --- FİLTRE & DEMLEME ---
+            { id: 20, cat: 'filter', name: "Filtre Kahve", specs: { gr: "Orta", time: "Demleme", out: "Klasik" }, steps: ["Sağ hazneye su koy.", "Filtreye kişi başı 1 tepeleme kaşık kahve koy.", "Tuşa bas, demlensin."], desc: "Klasik siyah kahve." },
+            { id: 21, cat: 'filter', name: "Honey Brew", specs: { gr: "Filtre", time: "Bal", out: "Yumuşak" }, steps: ["Filtre kahveyi demle.", "Fincana bir tatlı kaşığı bal koy.", "Sıcak kahveyi üzerine dök ve karıştır."], desc: "Ballı filtre kahve." },
+            { id: 22, cat: 'filter', name: "Cinnamon Brew", specs: { gr: "Filtre", time: "Tarçın", out: "Baharatlı" }, steps: ["Kahve tozunun üzerine biraz toz tarçın serp.", "Öyle demle.", "Evi mis gibi koku sarar."], desc: "Tarçınlı demleme." },
+            { id: 23, cat: 'filter', name: "Vanilla Brew", specs: { gr: "Filtre", time: "Vanilya", out: "Aromalı" }, steps: ["Filtre kağıdına kahveyle beraber 1 paket vanilin ekle.", "Makineyi çalıştır."], desc: "Vanilya aromalı filtre." },
+            { id: 24, cat: 'filter', name: "Mocha Brew", specs: { gr: "Filtre", time: "Kakao", out: "Çikolatalı" }, steps: ["Kahve tozunun içine 1 kaşık kakao karıştır.", "Öyle demle.", "Çikolata kokulu kahve olur."], desc: "Kakaolu filtre kahve." },
+            { id: 25, cat: 'filter', name: "Caramel Brew", specs: { gr: "Filtre", time: "Karamel", out: "Tatlı" }, steps: ["Fincanın dibine karamel sos koy.", "Üzerine filtre kahve dök.", "Karıştır."], desc: "Karamelli filtre." },
+            { id: 26, cat: 'filter', name: "Filtre + Soğuk Süt", specs: { gr: "Filtre", time: "Soğuk Süt", out: "Ilık" }, steps: ["Kahveyi demle.", "Dolaptan çıkardığın soğuk sütü direkt ekle.", "Kahveyi ılıtmak için ideal."], desc: "Basit sütlü kahve." },
+            { id: 27, cat: 'filter', name: "Filtre + Cold Foam", specs: { gr: "Filtre", time: "Soğuk Köpük", out: "Havalı" }, steps: ["Filtre kahve koy.", "Sütü french press'te veya kavanozda çalkalayarak soğuk köpürt.", "Kaşıkla üzerine koy."], desc: "Soğuk köpüklü filtre." },
+
+            // --- ATOM / HİBRİT ---
+            { id: 28, cat: 'hybrid', name: "Red Eye", specs: { gr: "Filtre+1", time: "Sert", out: "Uyandırır" }, steps: ["Filtre kahve demle.", "İçine 1 shot Espresso dök.", "Kafein seviyesi artar."], desc: "Filtre + 1 Espresso." },
+            { id: 29, cat: 'hybrid', name: "Black Eye", specs: { gr: "Filtre+2", time: "Çok Sert", out: "Çarpıcı" }, steps: ["Filtre kahve demle.", "İçine 2 shot (Double) Espresso dök.", "Çok uykusuzsan iç."], desc: "Filtre + 2 Espresso." },
+            { id: 30, cat: 'hybrid', name: "Dead Eye", specs: { gr: "Filtre+3", time: "Aşırı", out: "Dikkat!" }, steps: ["Büyük kupa kullan.", "Filtre kahveye 3 shot Espresso ekle.", "Sadece kafeine dayanıklıysan iç."], desc: "Filtre + 3 Espresso." },
+
+            // --- SOĞUK KAHVELER ---
+            { id: 31, cat: 'iced', name: "Iced Espresso", specs: { gr: "Double", time: "Buz", out: "Sert" }, steps: ["Bardağı buzla doldur.", "Double espressoyu üzerine dök.", "Hemen iç, yoksa sulanır."], desc: "Buzlu sade espresso." },
+            { id: 32, cat: 'iced', name: "Iced Latte", specs: { gr: "Single", time: "Süt+Buz", out: "Klasik" }, steps: ["Bardağa buz koy.", "Soğuk sütü ekle.", "Espressoyu sütün üzerine yavaşça dök."], desc: "Buzlu sütlü kahve." },
+            { id: 33, cat: 'iced', name: "Iced Cappuccino", specs: { gr: "Single", time: "Köpük", out: "Köpüklü" }, steps: ["Iced Latte yap.", "En üste soğuk süt köpüğü ekle.", "Köpüğü ayrı bir yerde çalkalayarak yap."], desc: "Soğuk köpüklü cappuccino." },
+            { id: 34, cat: 'iced', name: "Iced Mocha", specs: { gr: "Single", time: "Çiko+Buz", out: "Tatlı" }, steps: ["Çikolata sosunu espresso ile karıştır.", "Buzlu sütün üzerine dök.", "Soğuk çikolatalı kahve."], desc: "Buzlu mocha." },
+            { id: 35, cat: 'iced', name: "Iced Americano", specs: { gr: "Double", time: "Su+Buz", out: "Ferah" }, steps: ["Bardağa buz ve soğuk su koy.", "Espressoyu üzerine dök.", "Şekersiz ve ferah."], desc: "Buzlu americano." },
+            { id: 36, cat: 'iced', name: "Iced Flat White", specs: { gr: "Double", time: "Az Süt", out: "Yoğun" }, steps: ["Bardağa buz koy.", "Sütü ekle (Latte'den daha az süt).", "Double espresso dök."], desc: "Daha sert buzlu latte." },
+            { id: 37, cat: 'iced', name: "Iced Dirty Chai", specs: { gr: "Single", time: "Çay", out: "Baharat" }, steps: ["Soğuk süte Chai şurubu/tozu karıştır.", "Buz ekle.", "Espresso dök."], desc: "Buzlu baharatlı kahve." },
+            { id: 38, cat: 'iced', name: "Iced Filtre", specs: { gr: "Filtre", time: "Buz", out: "Sade" }, steps: ["Filtre kahveyi koyu demle.", "Bardağı tamamen buzla doldur.", "Sıcak kahveyi buzun üstüne dök."], desc: "Hızlı soğuk kahve." },
+            { id: 39, cat: 'iced', name: "Cold Brew (Fake)", specs: { gr: "Filtre", time: "Dolap", out: "Soğuk" }, steps: ["Filtre kahveyi demle.", "Oda sıcaklığına gelince buzdolabına koy.", "Soğuyunca buzla servis et."], desc: "Dolapta soğutulmuş kahve." },
+            { id: 40, cat: 'iced', name: "Iced Misto", specs: { gr: "Filtre", time: "Süt+Buz", out: "Yumuşak" }, steps: ["Yarı yarıya soğuk filtre kahve ve soğuk süt.", "Buz ekle."], desc: "Sütlü soğuk filtre." },
+            { id: 41, cat: 'iced', name: "Iced Mocha Brew", specs: { gr: "Filtre", time: "Kakao", out: "Tatlı" }, steps: ["Kakaolu filtre kahve demle (tozla karıştırıp).", "Soğutup buz ve sütle iç."], desc: "Soğuk çikolatalı filtre." },
+            { id: 42, cat: 'iced', name: "Iced Vanilla Brew", specs: { gr: "Filtre", time: "Vanilya", out: "Aromalı" }, steps: ["Vanilyalı demlediğin kahveyi soğut.", "Buz ve süt ekle."], desc: "Soğuk vanilyalı filtre." },
+            { id: 43, cat: 'iced', name: "Affogato", specs: { gr: "Double", time: "Dondurma", out: "Tatlı" }, steps: ["Kaseye dondurma koy.", "Sıcak espressoyu üzerine dök.", "Kaşıkla ye."], desc: "Dondurmalı espresso." },
+
+            // --- AROMALI & ÖZEL ---
+            { id: 44, cat: 'special', name: "Honey Latte", specs: { gr: "Single", time: "Bal", out: "Tatlı" }, steps: ["Espressonun içine bal karıştır.", "Üzerine sıcak süt dök."], desc: "Ballı latte." },
+            { id: 45, cat: 'special', name: "Caramel Latte", specs: { gr: "Single", time: "Karamel", out: "Tatlı" }, steps: ["Bardağa karamel şurubu koy.", "Süt ve espresso ekle."], desc: "Karamelli latte." },
+            { id: 46, cat: 'special', name: "Salted Caramel", specs: { gr: "Single", time: "Tuzlu", out: "Özel" }, steps: ["Karamel şurubuna çok az tuz at.", "Latte yapımında bunu kullan."], desc: "Tuzlu karamel latte." },
+            { id: 47, cat: 'special', name: "Vanilla Latte", specs: { gr: "Single", time: "Vanilya", out: "Klasik" }, steps: ["Vanilya şurubu ekle.", "Üzerine latte yap."], desc: "Vanilyalı latte." },
+            { id: 48, cat: 'special', name: "Hazelnut Latte", specs: { gr: "Single", time: "Fındık", out: "Aromalı" }, steps: ["Fındık şurubu ekle.", "Üzerine latte yap."], desc: "Fındıklı latte." },
+            { id: 49, cat: 'special', name: "Cold Foam Latte", specs: { gr: "Iced", time: "Köpük", out: "Havalı" }, steps: ["Buzlu latte hazırla.", "En üste soğuk, yoğun süt köpüğü ekle."], desc: "Soğuk köpüklü latte." },
+            { id: 50, cat: 'special', name: "Dirty Chai Latte", specs: { gr: "Single", time: "Çay", out: "Baharat" }, steps: ["Sıcak Chai Tea yap.", "İçine 1 shot espresso at."], desc: "Sıcak kirli chai." },
+            { id: 51, cat: 'special', name: "Sweet Cream", specs: { gr: "Filtre", time: "Tatlı Kr.", out: "Yumuşak" }, steps: ["Krema, süt ve şekeri karıştır.", "Kahvenin üzerine ekle."], desc: "Tatlı kremalı kahve." },
+            { id: 52, cat: 'special', name: "Cream Coffee", specs: { gr: "Espresso", time: "Krema", out: "Yoğun" }, steps: ["Espresso üzerine sıvı krema dök.", "Süt kullanma."], desc: "Sıvı kremalı kahve." },
+            { id: 53, cat: 'special', name: "Espresso Con Panna", specs: { gr: "Double", time: "Şanti", out: "Tatlı" }, steps: ["Espresso üzerine krem şanti sık.", "Karıştırmadan iç."], desc: "Şantili espresso." },
+        ];
+
+        // --- BİLEŞENLER ---
+
+        const RecipeModal = ({ recipe, onClose }) => {
+            if (!recipe) return null;
+            const category = categoriesData.find(c => c.id === recipe.cat);
+
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop animate-fade-in" onClick={onClose}>
+                    <div className="bg-slate-900 border border-slate-700 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden relative" onClick={e => e.stopPropagation()}>
+                        
+                        {/* Header */}
+                        <div className={`p-6 ${category.bg} border-b ${category.border} flex justify-between items-start`}>
+                            <div className="flex items-center gap-4">
+                                <div className={`p-3 rounded-xl bg-slate-950/50 ${category.color}`}>
+                                    {category.icon}
+                                </div>
+                                <div>
+                                    <h2 className="text-2xl font-bold text-white">{recipe.name}</h2>
+                                    <p className={`text-sm ${category.color} opacity-80 font-mono`}>{category.title} Serisi</p>
+                                </div>
+                            </div>
+                            <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors bg-slate-950/30 p-2 rounded-full">
+                                <Icons.Close />
+                            </button>
+                        </div>
+
+                        {/* Body */}
+                        <div className="p-6 space-y-6">
+                            {/* Specs */}
+                            <div className="grid grid-cols-3 gap-3">
+                                <div className="bg-slate-950 p-3 rounded-lg text-center border border-slate-800">
+                                    <span className="block text-[10px] text-slate-500 uppercase tracking-wider mb-1">Kahve/Miktar</span>
+                                    <span className="text-amber-500 font-bold text-sm">{recipe.specs.gr}</span>
+                                </div>
+                                <div className="bg-slate-950 p-3 rounded-lg text-center border border-slate-800">
+                                    <span className="block text-[10px] text-slate-500 uppercase tracking-wider mb-1">Süre/Ekstra</span>
+                                    <span className="text-blue-400 font-bold text-sm">{recipe.specs.time}</span>
+                                </div>
+                                <div className="bg-slate-950 p-3 rounded-lg text-center border border-slate-800">
+                                    <span className="block text-[10px] text-slate-500 uppercase tracking-wider mb-1">Sonuç</span>
+                                    <span className="text-emerald-400 font-bold text-sm">{recipe.specs.out}</span>
+                                </div>
+                            </div>
+
+                            {/* Steps */}
+                            <div>
+                                <h3 className="text-slate-200 font-bold mb-3 flex items-center gap-2">
+                                    <span className="w-1.5 h-6 bg-amber-500 rounded-full"></span>
+                                    Hazırlanışı
+                                </h3>
+                                <div className="space-y-3">
+                                    {recipe.steps.map((step, idx) => (
+                                        <div key={idx} className="flex gap-3 text-slate-300 text-sm leading-relaxed bg-slate-800/30 p-3 rounded-lg border border-slate-800/50">
+                                            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-slate-800 text-amber-500 text-xs font-bold flex items-center justify-center border border-slate-700">
+                                                {idx + 1}
+                                            </span>
+                                            <span>{step}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="p-4 bg-slate-950 border-t border-slate-800 text-center">
+                            <button onClick={onClose} className="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 py-3 rounded-xl font-bold transition-colors">
+                                Tamam, Anlaşıldı
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            );
+        };
+
+        // --- KAHVE SİHİRBAZI BİLEŞENİ ---
+        const CoffeeWizard = ({ onClose, onRecommend }) => {
+            const [step, setStep] = useState(0);
+            const [answers, setAnswers] = useState({});
+
+            // Sorular
+            const questions = [
+                {
+                    id: 'mood',
+                    text: "Şu anki modun nasıl?",
+                    options: [
+                        { label: "Enerji Lazım ⚡", value: 'energy', next: 'strength' },
+                        { label: "Keyif Yapıcam ☕", value: 'chill', next: 'milk_pref' },
+                        { label: "Serinlemek İstiyorum ❄️", value: 'cool', next: 'iced_milk' },
+                        { label: "Tatlı Krizim Var 🍫", value: 'sweet', next: 'sweet_type' },
+                        { label: "Sade Filtre Severim 🌿", value: 'filter', result: "Filtre Kahve" }
+                    ]
+                },
+                {
+                    id: 'strength', // Enerji için
+                    text: "Ne kadar sert olsun?",
+                    options: [
+                        { label: "Orta (Ayıltır)", value: 'medium', result: "Americano" },
+                        { label: "Sert (Göz Açar)", value: 'strong', result: "Double Espresso" },
+                        { label: "Aşırı (Uykusuzluk)", value: 'extreme', result: "Red Eye" }
+                    ]
+                },
+                {
+                    id: 'milk_pref', // Keyif için
+                    text: "Süt sever misin?",
+                    options: [
+                        { label: "Evet, Bol Köpüklü", value: 'foam', result: "Cappuccino" },
+                        { label: "Evet, Az Köpüklü", value: 'milky', result: "Latte" },
+                        { label: "Azıcık Süt Olsun", value: 'little', result: "Cortado" },
+                        { label: "Hayır, Sade Olsun", value: 'black', result: "Lungo" }
+                    ]
+                },
+                {
+                    id: 'iced_milk', // Soğuk için
+                    text: "Sütlü mü sade mi?",
+                    options: [
+                        { label: "Sütlü Buzlu", value: 'iced_latte', result: "Iced Latte" },
+                        { label: "Sade Buzlu", value: 'iced_black', result: "Iced Americano" },
+                        { label: "Gazlı ve Farklı", value: 'tonic', result: "Espresso Tonic" }
+                    ]
+                },
+                {
+                    id: 'sweet_type', // Tatlı için
+                    text: "Nasıl bir tatlılık?",
+                    options: [
+                        { label: "Çikolatalı", value: 'choco', result: "Mocha" },
+                        { label: "Karamelli", value: 'caramel', result: "Caramel Latte" },
+                        { label: "Dondurmalı", value: 'icecream', result: "Affogato" }
+                    ]
+                }
+            ];
+
+            const handleAnswer = (option) => {
+                const newAnswers = { ...answers, [questions[step].id]: option.value };
+                setAnswers(newAnswers);
+
+                if (option.result) {
+                    // Sonuç bulundu
+                    const recipe = recipesData.find(r => r.name === option.result);
+                    onRecommend(recipe);
+                } else if (option.next) {
+                    // Sonraki soruya geç
+                    const nextIndex = questions.findIndex(q => q.id === option.next);
+                    setStep(nextIndex);
+                }
+            };
+
+            const currentQuestion = questions[step];
+
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop animate-fade-in" onClick={onClose}>
+                    <div className="bg-slate-900 border border-amber-500/30 w-full max-w-md rounded-2xl shadow-2xl p-6 relative" onClick={e => e.stopPropagation()}>
+                        <button onClick={onClose} className="absolute top-4 right-4 text-slate-500 hover:text-white"><Icons.Close /></button>
+                        
+                        <div className="text-center mb-8">
+                            <div className="w-16 h-16 bg-amber-500/20 rounded-full flex items-center justify-center mx-auto mb-4 text-amber-500">
+                                <Icons.Wand />
+                            </div>
+                            <h2 className="text-2xl font-bold text-white">Kahve Sihirbazı</h2>
+                            <p className="text-slate-400 text-sm mt-1">Sana en uygun kahveyi bulalım!</p>
+                        </div>
+
+                        <div className="space-y-4">
+                            <h3 className="text-lg text-center text-slate-200 font-medium mb-4">{currentQuestion.text}</h3>
+                            <div className="grid gap-3">
+                                {currentQuestion.options.map((opt, idx) => (
+                                    <button 
+                                        key={idx}
+                                        onClick={() => handleAnswer(opt)}
+                                        className="bg-slate-800 hover:bg-amber-600 hover:text-white text-slate-300 py-4 px-6 rounded-xl transition-all font-semibold text-left flex justify-between items-center group"
+                                    >
+                                        {opt.label}
+                                        <span className="text-slate-500 group-hover:text-white">→</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [activeCat, setActiveCat] = useState('all');
+            const [selectedRecipe, setSelectedRecipe] = useState(null);
+            const [showWizard, setShowWizard] = useState(false);
+            const [searchTerm, setSearchTerm] = useState('');
+
+            // Filtreleme Mantığı
+            const filteredRecipes = recipesData.filter(recipe => {
+                const matchesCat = activeCat === 'all' || recipe.cat === activeCat;
+                const matchesSearch = recipe.name.toLowerCase().includes(searchTerm.toLowerCase());
+                return matchesCat && matchesSearch;
+            });
+
+            return (
+                <div className="min-h-screen bg-slate-950 relative overflow-x-hidden">
+                    
+                    {/* --- WEB APP KISMI --- */}
+                    <div id="web-app-container" className="pb-20">
+                        {/* Background Gradients */}
+                        <div className="fixed top-0 left-0 w-full h-96 bg-gradient-to-b from-amber-900/10 to-transparent pointer-events-none"></div>
+
+                        {/* Header & Hero */}
+                        <header className="pt-8 px-6 pb-6 relative z-10">
+                            <div className="flex justify-between items-center mb-6">
+                                <div>
+                                    <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-amber-600">
+                                        ALTUS BARISTA
+                                    </h1>
+                                    <p className="text-slate-500 text-xs font-mono mt-1">Model: AL 4933 VE</p>
+                                </div>
+                                <div className="flex gap-2">
+                                    <button onClick={() => setShowWizard(true)} className="bg-amber-600 p-2 rounded-full text-white hover:bg-amber-500 transition-colors shadow-lg shadow-amber-900/20" title="Kahve Sihirbazı">
+                                        <Icons.Wand />
+                                    </button>
+                                    <button onClick={() => window.print()} className="bg-slate-800 p-2 rounded-full text-slate-400 hover:text-white hover:bg-slate-700 transition-colors" title="Kitap Olarak Yazdır">
+                                        <Icons.Print />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Search Bar */}
+                            <div className="relative mb-6">
+                                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
+                                    <Icons.Search />
+                                </div>
+                                <input 
+                                    type="text" 
+                                    placeholder="Hangi kahveyi arıyorsun?" 
+                                    className="w-full bg-slate-900/80 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-slate-200 focus:outline-none focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/50 transition-all placeholder:text-slate-600"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                            </div>
+
+                            {/* Category Nav */}
+                            <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar scroll-smooth">
+                                <button 
+                                    onClick={() => setActiveCat('all')}
+                                    className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-bold transition-all border ${activeCat === 'all' ? 'bg-slate-100 text-slate-900 border-slate-100' : 'bg-slate-900 text-slate-500 border-slate-800 hover:border-slate-600'}`}
+                                >
+                                    Tümü
+                                </button>
+                                {categoriesData.map(cat => (
+                                    <button 
+                                        key={cat.id}
+                                        onClick={() => setActiveCat(cat.id)}
+                                        className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold transition-all border ${activeCat === cat.id ? `${cat.bg} ${cat.color} ${cat.border} ring-1 ring-${cat.color.split('-')[1]}-500/30` : 'bg-slate-900 text-slate-500 border-slate-800 hover:border-slate-600'}`}
+                                    >
+                                        <span className="text-lg">{cat.icon}</span>
+                                        {cat.title}
+                                    </button>
+                                ))}
+                            </div>
+                        </header>
+
+                        {/* Recipe Grid */}
+                        <main className="px-4">
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                                {filteredRecipes.map(recipe => {
+                                    const cat = categoriesData.find(c => c.id === recipe.cat);
+                                    return (
+                                        <div 
+                                            key={recipe.id}
+                                            onClick={() => setSelectedRecipe(recipe)}
+                                            className="bg-slate-900 border border-slate-800 rounded-2xl p-4 cursor-pointer hover:border-amber-500/30 hover:bg-slate-800 transition-all group relative overflow-hidden active:scale-95 duration-200"
+                                        >
+                                            {/* Hover Glow */}
+                                            <div className={`absolute -right-4 -top-4 w-16 h-16 ${cat.bg} blur-2xl rounded-full group-hover:opacity-100 opacity-0 transition-opacity`}></div>
+                                            
+                                            <div className={`w-10 h-10 rounded-full ${cat.bg} ${cat.color} flex items-center justify-center mb-3 group-hover:scale-110 transition-transform`}>
+                                                {cat.icon}
+                                            </div>
+                                            <h3 className="font-bold text-slate-200 text-lg leading-tight mb-1">{recipe.name}</h3>
+                                            <p className="text-xs text-slate-500 line-clamp-2">{recipe.desc}</p>
+                                        </div>
+                                    )
+                                })}
+                            </div>
+
+                            {filteredRecipes.length === 0 && (
+                                <div className="text-center py-20 text-slate-600">
+                                    <p>Aradığınız kriterde kahve bulunamadı 😔</p>
+                                    <button onClick={() => {setActiveCat('all'); setSearchTerm('')}} className="mt-4 text-amber-500 text-sm font-bold">Filtreleri Temizle</button>
+                                </div>
+                            )}
+                        </main>
+
+                        {/* Modals */}
+                        {selectedRecipe && <RecipeModal recipe={selectedRecipe} onClose={() => setSelectedRecipe(null)} />}
+                        
+                        {showWizard && (
+                            <CoffeeWizard 
+                                onClose={() => setShowWizard(false)} 
+                                onRecommend={(recipe) => {
+                                    setShowWizard(false);
+                                    setSelectedRecipe(recipe);
+                                }} 
+                            />
+                        )}
+                    </div>
+
+                    {/* --- PRINT BOOK CONTAINER (Sadece Yazdırırken Görünür) --- */}
+                    <div id="print-book-container">
+                        <PrintView />
+                    </div>
+                </div>
+            );
+        };
+
+        // --- YAZDIRMA İÇİN KİTAP GÖRÜNÜMÜ (Önceki Turn'den Alındı) ---
+        const PrintView = () => {
+             const essentials = [
+                { title: "KAHVE & ÇEKİRDEK", items: ["Espresso Blend Çekirdek (Koyu/Orta)", "Filtre Kahve Çekirdeği (Single Origin)", "Hassas Kahve Tartısı", "Hava Almayan Saklama Kabı"] },
+                { title: "SÜT & KÖPÜRTME", items: ["Paslanmaz Çelik Pitcher (350ml)", "Süt Termometresi", "Tam Yağlı Süt (%3+)", "Barista Tipi Bitkisel Süt"] },
+                { title: "EKİPMAN & BAKIM", items: ["Tamper (51mm)", "Tamper Matı", "Knock Box (Posa)", "Mikrofiber Bezler"] },
+                { title: "YAN ÜRÜNLER", items: ["Şuruplar (Vanilya, Karamel)", "Çikolata Sosu", "Shot Bardağı", "Porselen Fincanlar"] }
+            ];
+
+            // Print view kategorilerini burada tekrar oluşturuyoruz (UI verisinden bağımsız, kitap formatına uygun)
+            const printCategories = categoriesData.map(cat => ({
+                ...cat,
+                recipes: recipesData.filter(r => r.cat === cat.id)
+            }));
+
+            return (
+                <div className="max-w-5xl mx-auto">
+                    {/* KAPAK */}
+                    <div className="cover-page">
+                        <h1 className="cover-title">ALTUS BARISTA</h1>
+                        <p className="text-2xl text-slate-400 font-mono tracking-widest uppercase mb-12">Teknik El Kitabı</p>
+                         <div className="text-amber-500 font-bold border border-amber-500/30 px-6 py-2 rounded-lg text-lg">MODEL: AL 4933 VE</div>
+                    </div>
+
+                    {/* MALZEMELER */}
+                    <div className="essentials-page">
+                        <div className="flex items-center gap-4 mb-8">
+                            <div className="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-2xl text-white">🎒</div>
+                            <div><h3 className="text-2xl font-bold text-slate-100">BARISTA'NIN ÇANTASI</h3></div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {essentials.map((g, i) => (
+                                <div key={i} className="bg-slate-900/50 border border-slate-800 rounded-xl p-6 essential-item">
+                                    <h4 className="text-amber-500 font-bold mb-4 border-b border-slate-800 pb-2">{g.title}</h4>
+                                    <ul className="space-y-2">{g.items.map((it, j) => <li key={j} className="text-sm text-slate-300">• {it}</li>)}</ul>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* KATEGORİLER */}
+                    {printCategories.map((cat, idx) => (
+                        <section key={idx}>
+                            <div className="flex items-center gap-4 mb-8">
+                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl bg-slate-800 ${cat.color}`}>{cat.icon}</div>
+                                <h3 className="text-2xl font-bold text-slate-100">{cat.title} TEKNİKLERİ</h3>
+                            </div>
+                            <div className="grid grid-cols-1 gap-6">
+                                {cat.recipes.map((recipe, rIdx) => (
+                                    <div key={rIdx} className="group bg-slate-900/50 border border-slate-800 rounded-xl p-4">
+                                        <div className="flex justify-between items-start mb-2 border-b border-slate-800 pb-2">
+                                            <h4 className="font-bold text-xl text-slate-200">{recipe.name}</h4>
+                                        </div>
+                                        <div className="grid grid-cols-3 gap-2 mb-4">
+                                            <div className="bg-slate-950 p-2 border border-slate-800 text-center"><span className="block text-[10px] text-slate-500">KAHVE</span><span className="text-amber-500 font-bold text-xs">{recipe.specs.gr}</span></div>
+                                            <div className="bg-slate-950 p-2 border border-slate-800 text-center"><span className="block text-[10px] text-slate-500">SÜRE</span><span className="text-blue-400 font-bold text-xs">{recipe.specs.time}</span></div>
+                                            <div className="bg-slate-950 p-2 border border-slate-800 text-center"><span className="block text-[10px] text-slate-500">ÇIKTI</span><span className="text-emerald-400 font-bold text-xs">{recipe.specs.out}</span></div>
+                                        </div>
+                                        <ol className="space-y-1">
+                                            {recipe.steps.map((step, sIdx) => (
+                                                <li key={sIdx} className="flex gap-2 text-sm text-slate-300">
+                                                    <span className="font-bold text-slate-500">{sIdx+1}.</span> {step}
+                                                </li>
+                                            ))}
+                                        </ol>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    ))}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
 </body>
 </html>

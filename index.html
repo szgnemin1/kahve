@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Altus Barista Web App</title>
+    <title>Barista Web App</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -27,7 +27,7 @@
         /* Modal Backdrop Blur */
         .modal-backdrop { backdrop-filter: blur(8px); background-color: rgba(2, 6, 23, 0.8); }
 
-        /* YAZDIRMA AYARLARI (Web arayüzünü gizle, Kitap formatını göster) */
+        /* YAZDIRMA AYARLARI */
         @media print {
             @page { size: A4; margin: 0; }
             body { background-color: #020617 !important; margin: 0 !important; padding: 5mm !important; font-size: 9pt !important; }
@@ -76,10 +76,61 @@
             Close: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>,
             Print: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>,
             Search: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>,
-            Wand: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path></svg>
+            Wand: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path></svg>,
+            List: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 6h13"></path><path d="M8 12h13"></path><path d="M8 18h13"></path><path d="M3 6h.01"></path><path d="M3 12h.01"></path><path d="M3 18h.01"></path></svg>
         };
 
-        // --- VERİ (Tüm 53 Kahve) ---
+        // --- MALZEME VERİSİ (Tüm Liste) ---
+        const essentialsData = [
+            {
+                title: "KAHVE & SÜT",
+                items: [
+                    "Espresso Blend Çekirdek (İnce Öğütüm)",
+                    "Filtre Kahve Çekirdeği (Orta/Kalın Öğütüm)",
+                    "Tam Yağlı Süt (En iyi köpük için)",
+                    "Kondanse Süt (Yoğunlaştırılmış Süt)",
+                    "Sıvı Krema (Cooking Cream)",
+                    "Krem Şanti (Sıkma veya Toz)"
+                ]
+            },
+            {
+                title: "ŞURUPLAR & SOSLAR",
+                items: [
+                    "Vanilya Şurubu",
+                    "Karamel Şurubu",
+                    "Fındık Şurubu",
+                    "Çikolata Sosu (Bitter/Sütlü)",
+                    "Karamel Sos (Süsleme için)",
+                    "Bal"
+                ]
+            },
+            {
+                title: "BAHARAT & DİĞER",
+                items: [
+                    "Toz Kakao",
+                    "Toz Tarçın",
+                    "Chai Tea (Toz veya Poşet Çay)",
+                    "Vanilin (Toz)",
+                    "Deniz Tuzu (Tuzlu Karamel için)",
+                    "Limon (Dilimlemek için)",
+                    "Vanilyalı Dondurma",
+                    "Tonik Suyu (Sade)"
+                ]
+            },
+            {
+                title: "BARISTA EKİPMANI",
+                items: [
+                    "Tamper (Sıkıştırma Takozu)",
+                    "Pitcher (Süt Köpürtme Sürahisi)",
+                    "Hassas Tartı",
+                    "Shot Bardağı (Ölçekli)",
+                    "Büyük Kupa & Cam Bardaklar",
+                    "Buz (Bol miktarda)"
+                ]
+            }
+        ];
+
+        // --- KATEGORİ VERİSİ ---
         const categoriesData = [
             { id: 'espresso', title: "Espresso", icon: <Icons.Coffee />, color: "text-amber-500", bg: "bg-amber-500/10", border: "border-amber-500/20" },
             { id: 'milk', title: "Sütlü", icon: <Icons.Milk />, color: "text-blue-400", bg: "bg-blue-400/10", border: "border-blue-400/20" },
@@ -231,6 +282,39 @@
             );
         };
 
+        // --- MALZEME LİSTESİ MODALI ---
+        const EssentialsModal = ({ onClose }) => {
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop animate-fade-in" onClick={onClose}>
+                    <div className="bg-slate-900 border border-slate-700 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden relative flex flex-col max-h-[90vh]" onClick={e => e.stopPropagation()}>
+                        <div className="p-6 border-b border-slate-800 flex justify-between items-center bg-slate-900 sticky top-0 z-10">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-slate-800 rounded-lg text-slate-200"><Icons.List /></div>
+                                <h2 className="text-2xl font-bold text-white">Gerekli Malzemeler</h2>
+                            </div>
+                            <button onClick={onClose}><Icons.Close className="text-slate-400 hover:text-white" /></button>
+                        </div>
+                        <div className="p-6 overflow-y-auto">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                {essentialsData.map((group, idx) => (
+                                    <div key={idx} className="bg-slate-950/50 border border-slate-800 rounded-xl p-5">
+                                        <h3 className="text-amber-500 font-bold mb-3 text-sm tracking-wider border-b border-slate-800/50 pb-2">{group.title}</h3>
+                                        <ul className="space-y-2">
+                                            {group.items.map((item, i) => (
+                                                <li key={i} className="flex items-start gap-2 text-sm text-slate-300">
+                                                    <span className="text-amber-500/50 mt-1">•</span> {item}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
         // --- KAHVE SİHİRBAZI BİLEŞENİ ---
         const CoffeeWizard = ({ onClose, onRecommend }) => {
             const [step, setStep] = useState(0);
@@ -342,6 +426,7 @@
             const [activeCat, setActiveCat] = useState('all');
             const [selectedRecipe, setSelectedRecipe] = useState(null);
             const [showWizard, setShowWizard] = useState(false);
+            const [showEssentials, setShowEssentials] = useState(false);
             const [searchTerm, setSearchTerm] = useState('');
 
             // Filtreleme Mantığı
@@ -361,14 +446,17 @@
 
                         {/* Header & Hero */}
                         <header className="pt-8 px-6 pb-6 relative z-10">
-                            <div className="flex justify-between items-center mb-6">
+                            <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
                                 <div>
                                     <h1 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-amber-600">
-                                        ALTUS BARISTA
+                                        BARISTA EL KİTABI
                                     </h1>
-                                    <p className="text-slate-500 text-xs font-mono mt-1">Model: AL 4933 VE</p>
+                                    <p className="text-slate-500 text-xs font-mono mt-1">Espresso & Filtre Makineleri İçin</p>
                                 </div>
                                 <div className="flex gap-2">
+                                    <button onClick={() => setShowEssentials(true)} className="bg-slate-800 p-2 rounded-full text-slate-400 hover:text-white hover:bg-slate-700 transition-colors" title="Malzemeler">
+                                        <Icons.List />
+                                    </button>
                                     <button onClick={() => setShowWizard(true)} className="bg-amber-600 p-2 rounded-full text-white hover:bg-amber-500 transition-colors shadow-lg shadow-amber-900/20" title="Kahve Sihirbazı">
                                         <Icons.Wand />
                                     </button>
@@ -457,6 +545,8 @@
                                 }} 
                             />
                         )}
+
+                        {showEssentials && <EssentialsModal onClose={() => setShowEssentials(false)} />}
                     </div>
 
                     {/* --- PRINT BOOK CONTAINER (Sadece Yazdırırken Görünür) --- */}
@@ -467,16 +557,9 @@
             );
         };
 
-        // --- YAZDIRMA İÇİN KİTAP GÖRÜNÜMÜ (Önceki Turn'den Alındı) ---
+        // --- YAZDIRMA İÇİN KİTAP GÖRÜNÜMÜ ---
         const PrintView = () => {
-             const essentials = [
-                { title: "KAHVE & ÇEKİRDEK", items: ["Espresso Blend Çekirdek (Koyu/Orta)", "Filtre Kahve Çekirdeği (Single Origin)", "Hassas Kahve Tartısı", "Hava Almayan Saklama Kabı"] },
-                { title: "SÜT & KÖPÜRTME", items: ["Paslanmaz Çelik Pitcher (350ml)", "Süt Termometresi", "Tam Yağlı Süt (%3+)", "Barista Tipi Bitkisel Süt"] },
-                { title: "EKİPMAN & BAKIM", items: ["Tamper (51mm)", "Tamper Matı", "Knock Box (Posa)", "Mikrofiber Bezler"] },
-                { title: "YAN ÜRÜNLER", items: ["Şuruplar (Vanilya, Karamel)", "Çikolata Sosu", "Shot Bardağı", "Porselen Fincanlar"] }
-            ];
-
-            // Print view kategorilerini burada tekrar oluşturuyoruz (UI verisinden bağımsız, kitap formatına uygun)
+            // Print view kategorilerini burada tekrar oluşturuyoruz
             const printCategories = categoriesData.map(cat => ({
                 ...cat,
                 recipes: recipesData.filter(r => r.cat === cat.id)
@@ -486,9 +569,9 @@
                 <div className="max-w-5xl mx-auto">
                     {/* KAPAK */}
                     <div className="cover-page">
-                        <h1 className="cover-title">ALTUS BARISTA</h1>
-                        <p className="text-2xl text-slate-400 font-mono tracking-widest uppercase mb-12">Teknik El Kitabı</p>
-                         <div className="text-amber-500 font-bold border border-amber-500/30 px-6 py-2 rounded-lg text-lg">MODEL: AL 4933 VE</div>
+                        <h1 className="cover-title">BARISTA EL KİTABI</h1>
+                        <p className="text-2xl text-slate-400 font-mono tracking-widest uppercase mb-12">Teknik El Kitabı & Tarifler</p>
+                         <div className="text-amber-500 font-bold border border-amber-500/30 px-6 py-2 rounded-lg text-lg">Espresso & Filtre Makineleri İçin</div>
                     </div>
 
                     {/* MALZEMELER */}
@@ -498,7 +581,7 @@
                             <div><h3 className="text-2xl font-bold text-slate-100">BARISTA'NIN ÇANTASI</h3></div>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {essentials.map((g, i) => (
+                            {essentialsData.map((g, i) => (
                                 <div key={i} className="bg-slate-900/50 border border-slate-800 rounded-xl p-6 essential-item">
                                     <h4 className="text-amber-500 font-bold mb-4 border-b border-slate-800 pb-2">{g.title}</h4>
                                     <ul className="space-y-2">{g.items.map((it, j) => <li key={j} className="text-sm text-slate-300">• {it}</li>)}</ul>
